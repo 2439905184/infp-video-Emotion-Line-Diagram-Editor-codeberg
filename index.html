@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>INFP · 情绪折线图 | 视频情感记录仪</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* 避免拖动时干扰，但不影响文字输入 */
+        }
+
+        body {
+            background: linear-gradient(145deg, #10141c 0%, #1a1f2c 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Quicksand', system-ui, -apple-system, 'Inter', 'SF Pro Text', 'Noto Sans', sans-serif;
+            padding: 24px;
+        }
+
+        /* 主容器 */
+        .emotion-studio {
+            max-width: 1400px;
+            width: 100%;
+            background: rgba(22, 26, 36, 0.7);
+            backdrop-filter: blur(3px);
+            border-radius: 2.5rem;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05);
+            padding: 1.5rem;
+            transition: all 0.2s ease;
+        }
+
+        /* 视频+canvas 区 */
+        .video-stage {
+            position: relative;
+            border-radius: 1.8rem;
+            overflow: hidden;
+            background: #000000;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+            margin-bottom: 1.5rem;
+            border: 1px solid rgba(255, 225, 180, 0.2);
+        }
+
+        video {
+            width: 100%;
+            display: block;
+            border-radius: inherit;
+            background: #000;
+            cursor: pointer;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            pointer-events: none;    /* 让视频控制栏完全可点，canvas只做视觉叠加 */
+            border-radius: inherit;
+        }
+
+        /* 控制面板 柔雾玻璃感 */
+        .control-panel {
+            background: rgba(28, 32, 46, 0.8);
+            backdrop-filter: blur(12px);
+            border-radius: 2rem;
+            padding: 1.2rem 1.6rem;
+            border: 1px solid rgba(255, 210, 160, 0.2);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+        }
+
+        .file-area {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .custom-file {
+            background: #2a2f3f;
+            padding: 8px 18px;
+            border-radius: 60px;
+            color: #ffdfb8;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            border: 1px solid #ffcfa770;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .custom-file:hover {
+            background: #3e445a;
+            border-color: #ffbc7a;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .project-name {
+            background: #1e2230;
+            border: 1px solid #4a3f2e;
+            border-radius: 60px;
+            padding: 6px 16px;
+            color: #fadfbd;
+            font-size: 0.85rem;
+            width: 180px;
+        }
+
+        .project-name:focus {
+            outline: none;
+            border-color: #ffaa66;
+            box-shadow: 0 0 0 2px rgba(255, 170, 102, 0.3);
+        }
+
+        button {
+            background: #323a4e;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 60px;
+            font-weight: 500;
+            font-size: 0.8rem;
+            color: #fcecd4;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            backdrop-filter: blur(4px);
+            font-family: inherit;
+            border: 1px solid rgba(255, 210, 150, 0.3);
+        }
+
+        button:hover {
+            background: #4e5773;
+            transform: scale(0.97);
+            border-color: #ffbc7a;
+            color: white;
+        }
+
+        .danger-btn {
+            background: #442c38;
+            border-color: #b35f6f;
+        }
+
+        .danger-btn:hover {
+            background: #693f4f;
+        }
+
+        .record-section {
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 2rem;
+            padding: 1rem 1.2rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 1rem;
+            justify-content: space-between;
+        }
+
+        .time-value {
+            background: #00000066;
+            padding: 6px 15px;
+            border-radius: 40px;
+            font-family: monospace;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #ffda99;
+        }
+
+        .slider-group {
+            flex: 2;
+            min-width: 180px;
+        }
+
+        .slider-group label {
+            font-size: 0.7rem;
+            letter-spacing: 1px;
+            color: #bcaf8f;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            background: #2b2e3c;
+            height: 4px;
+            border-radius: 10px;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]:focus {
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #ffb86b;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 5px #ffab4a;
+            border: none;
+        }
+
+        .emotion-value {
+            font-weight: bold;
+            background: #1f1e2e;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 1.2rem;
+            min-width: 60px;
+            text-align: center;
+            color: #ffcf8a;
+        }
+
+        .note-input {
+            background: #1a1e2c;
+            border: 1px solid #4e3e2c;
+            border-radius: 60px;
+            padding: 8px 15px;
+            color: #ffe1b3;
+            font-size: 0.8rem;
+            min-width: 160px;
+            flex: 1;
+        }
+
+        .note-input:focus {
+            outline: none;
+            border-color: #ffa559;
+        }
+
+        .add-btn {
+            background: #6b4e3a;
+            padding: 8px 22px;
+            font-weight: bold;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        /* 情绪点列表 */
+        .points-list {
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 1.5rem;
+            padding: 1rem;
+            max-height: 220px;
+            overflow-y: auto;
+            margin-top: 0.8rem;
+        }
+
+        .points-title {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #ccb68a;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .point-item {
+            background: #252a3b80;
+            backdrop-filter: blur(4px);
+            border-radius: 40px;
+            padding: 6px 14px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 0.8rem;
+            border-left: 4px solid #ffab5e;
+        }
+
+        .point-info {
+            display: flex;
+            gap: 15px;
+            align-items: baseline;
+            flex-wrap: wrap;
+        }
+
+        .point-time {
+            font-family: monospace;
+            font-weight: bold;
+            color: #ffcf9a;
+        }
+
+        .point-value {
+            background: #2e2a3c;
+            padding: 2px 12px;
+            border-radius: 30px;
+            font-weight: bold;
+            color: #ffd09c;
+        }
+
+        .point-note {
+            color: #c2b28b;
+            font-style: italic;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .delete-point {
+            background: none;
+            border: none;
+            color: #ff917e;
+            font-size: 1.2rem;
+            padding: 0 6px;
+            cursor: pointer;
+            border-radius: 30px;
+        }
+
+        .delete-point:hover {
+            background: #5c2b2b;
+            color: white;
+            transform: none;
+        }
+
+        .footer-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 12px;
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #2c2f3a;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #ffb264;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="emotion-studio">
+    <div class="video-stage" id="videoStage">
+        <video id="mainVideo" controls playsinline></video>
+        <canvas id="emotionCanvas"></canvas>
+    </div>
+
+    <div class="control-panel">
+        <div class="toolbar">
+            <div class="file-area">
+                <label class="custom-file">
+                    📁 上传视频
+                    <input type="file" id="uploadVideo" accept="video/mp4, video/webm, video/ogg, video/mov">
+                </label>
+                <input type="text" id="projectNameInput" class="project-name" placeholder="作品/项目名称" value="✨ 逆反膨胀小人 ✨">
+                <button id="saveToStorageBtn">💾 保存当前数据</button>
+                <button id="loadStorageBtn">📀 读取项目数据</button>
+            </div>
+            <div class="footer-buttons" style="margin-top: 0;">
+                <button id="exportDataBtn">📎 导出JSON</button>
+                <button id="importDataBtn">📂 导入JSON</button>
+                <button id="clearAllPointsBtn" class="danger-btn">🧹 清空所有情绪点</button>
+            </div>
+        </div>
+
+        <div class="record-section">
+            <div class="time-value">🎞️ 当前时间: <span id="currentVideoTime">0.00</span> s</div>
+            <div class="slider-group">
+                <label>🎭 情绪强度 (-5 叛逆撕裂  →  +5 巨大膨胀快乐)</label>
+                <input type="range" id="emotionSlider" min="-5" max="5" step="0.5" value="0">
+            </div>
+            <div class="emotion-value" id="emotionValueDisplay">0.0</div>
+            <input type="text" id="emotionNote" class="note-input" placeholder="写下此刻的感觉... (例如: 变大音效好爽!)">
+            <button id="addEmotionBtn" class="add-btn">✨ 记录此刻情绪 ✨</button>
+        </div>
+
+        <!-- 情绪点列表 -->
+        <div class="points-list">
+            <div class="points-title">
+                <span>📈 你的情感折线点 (按时间排序)</span>
+                <span style="font-size: 0.7rem;">❤️ 每个点都是情绪化石</span>
+            </div>
+            <div id="pointsContainer">
+                <div style="color: #af9f82; text-align: center; padding: 15px;">✨ 点击「记录此刻情绪」开始绘制你的专属情感图谱 ✨</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // DOM 元素
+    const video = document.getElementById('mainVideo');
+    const canvas = document.getElementById('emotionCanvas');
+    const ctx = canvas.getContext('2d');
+    const uploadInput = document.getElementById('uploadVideo');
+    const projectNameInput = document.getElementById('projectNameInput');
+    const saveBtn = document.getElementById('saveToStorageBtn');
+    const loadBtn = document.getElementById('loadStorageBtn');
+    const exportBtn = document.getElementById('exportDataBtn');
+    const importBtn = document.getElementById('importDataBtn');
+    const clearAllBtn = document.getElementById('clearAllPointsBtn');
+    const emotionSlider = document.getElementById('emotionSlider');
+    const emotionValueDisplay = document.getElementById('emotionValueDisplay');
+    const emotionNote = document.getElementById('emotionNote');
+    const addBtn = document.getElementById('addEmotionBtn');
+    const currentTimeSpan = document.getElementById('currentVideoTime');
+    const pointsContainer = document.getElementById('pointsContainer');
+
+    // ---------- 情绪数据结构 ----------
+    let emotionPoints = [];   // 每个元素 { time: 秒, value: 数值(-5~5), note: string }
+    let currentVideoSrc = null;     // 当前视频标识（仅用于提醒）
+    let animationFrame = null;
+
+    // 辅助函数
+    function updateSliderDisplay() {
+        const val = parseFloat(emotionSlider.value);
+        emotionValueDisplay.innerText = val.toFixed(1);
+    }
+    emotionSlider.addEventListener('input', updateSliderDisplay);
+    updateSliderDisplay();
+
+    // 更新当前视频时间显示
+    function updateTimeDisplay() {
+        if (video && !isNaN(video.currentTime)) {
+            currentTimeSpan.innerText = video.currentTime.toFixed(2);
+        } else {
+            currentTimeSpan.innerText = '0.00';
+        }
+    }
+
+    // 监听视频时间
+    video.addEventListener('timeupdate', () => {
+        updateTimeDisplay();
+        drawCanvas();  // 实时重绘，并且可以绘制当前时间线
+    });
+
+    // 调整Canvas尺寸 (适配视频显示大小)
+    function resizeCanvas() {
+        const rect = video.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            canvas.style.width = `${rect.width}px`;
+            canvas.style.height = `${rect.height}px`;
+            drawCanvas();
+        }
+    }
+
+    // 监听视频加载、窗口缩放
+    video.addEventListener('loadedmetadata', () => {
+        resizeCanvas();
+        drawCanvas();
+    });
+    window.addEventListener('resize', () => {
+        resizeCanvas();
+    });
+    // 因为视频容器可能变化 (比如上传新视频)
+    const resizeObserver = new ResizeObserver(() => resizeCanvas());
+    const videoStage = document.getElementById('videoStage');
+    resizeObserver.observe(videoStage);
+
+    // 核心绘图函数: 在Canvas上绘制情感折线、坐标轴、点、当前时间线
+    function drawCanvas() {
+        if (!ctx || canvas.width === 0 || canvas.height === 0) return;
+        const duration = video.duration;
+        if (!duration || isNaN(duration) || duration === Infinity) {
+            // 没有时长时只绘制背景提示
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'rgba(20, 22, 36, 0.5)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#ccb58a';
+            ctx.font = '12px "Segoe UI"';
+            ctx.fillText('⏳ 加载视频后才能看到情绪折线', 20, 40);
+            return;
+        }
+
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+        
+        // 半透明深色磨砂底 (让折线更明显, 视频依然可见)
+        ctx.fillStyle = 'rgba(12, 14, 22, 0.55)';
+        ctx.fillRect(0, 0, w, h);
+        
+        // 边距
+        const paddingLeft = 38;
+        const paddingRight = 20;
+        const paddingTop = 20;
+        const paddingBottom = 28;
+        const graphWidth = w - paddingLeft - paddingRight;
+        const graphHeight = h - paddingTop - paddingBottom;
+        if (graphWidth <= 0 || graphHeight <= 0) return;
+
+        // 绘制坐标轴 (柔和线条)
+        ctx.beginPath();
+        ctx.strokeStyle = '#ffd6a870';
+        ctx.lineWidth = 1;
+        // X轴
+        ctx.moveTo(paddingLeft, h - paddingBottom);
+        ctx.lineTo(w - paddingRight, h - paddingBottom);
+        // Y轴
+        ctx.moveTo(paddingLeft, paddingTop);
+        ctx.lineTo(paddingLeft, h - paddingBottom);
+        ctx.stroke();
+
+        // 绘制网格线 (情绪值 -5, -2.5, 0, 2.5, 5)
+        const yLevels = [-5, -2.5, 0, 2.5, 5];
+        ctx.font = '10px "Segoe UI"';
+        ctx.fillStyle = '#e5cca6';
+        ctx.textAlign = 'right';
+        yLevels.forEach(val => {
+            const y = mapY(val, h, paddingTop, paddingBottom);
+            if (y >= paddingTop && y <= h - paddingBottom) {
+                ctx.beginPath();
+                ctx.strokeStyle = '#887a5e40';
+                ctx.moveTo(paddingLeft, y);
+                ctx.lineTo(w - paddingRight, y);
+                ctx.stroke();
+                ctx.fillStyle = '#dbbf94';
+                ctx.fillText(val.toString(), paddingLeft - 5, y + 3);
+            }
+        });
+        
+        // X轴刻度 (按照时间比例)
+        ctx.fillStyle = '#e0c098';
+        ctx.textAlign = 'center';
+        const tickStep = Math.max(1, Math.floor(duration / 6));
+        for (let t = 0; t <= duration; t += tickStep) {
+            const x = mapX(t, duration, w, paddingLeft, graphWidth);
+            if (x >= paddingLeft && x <= w - paddingRight) {
+                ctx.beginPath();
+                ctx.strokeStyle = '#887a5e50';
+                ctx.moveTo(x, h - paddingBottom);
+                ctx.lineTo(x, h - paddingBottom + 5);
+                ctx.stroke();
+                ctx.fillText(formatTime(t), x, h - paddingBottom + 14);
+            }
+        }
+        
+        // 绘制折线 & 点 (只有至少两个点才连线)
+        if (emotionPoints.length > 0) {
+            // 排序确保时间顺序
+            const sorted = [...emotionPoints].sort((a,b) => a.time - b.time);
+            // 绘制连线
+            ctx.beginPath();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = '#ffb66e';
+            ctx.shadowBlur = 0;
+            let firstPoint = true;
+            for (let i = 0; i < sorted.length; i++) {
+                const pt = sorted[i];
+                const x = mapX(pt.time, duration, w, paddingLeft, graphWidth);
+                const y = mapY(pt.value, h, paddingTop, paddingBottom);
+                if (x < paddingLeft || x > w - paddingRight) continue;
+                if (firstPoint) {
+                    ctx.moveTo(x, y);
+                    firstPoint = false;
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.stroke();
+            
+            // 绘制每个点 (带外发光)
+            for (let i = 0; i < sorted.length; i++) {
+                const pt = sorted[i];
+                const x = mapX(pt.time, duration, w, paddingLeft, graphWidth);
+                const y = mapY(pt.value, h, paddingTop, paddingBottom);
+                if (x < paddingLeft || x > w - paddingRight) continue;
+                // 外圈光晕
+                ctx.beginPath();
+                ctx.arc(x, y, 7, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffc28570';
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(x, y, 4, 0, Math.PI * 2);
+                ctx.fillStyle = pt.value >= 0 ? '#ffa54d' : '#ff6f6f';
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(x, y, 1.8, 0, Math.PI * 2);
+                ctx.fill();
+                // 显示情绪值小字
+                ctx.font = 'bold 10px monospace';
+                ctx.fillStyle = '#fff2df';
+                ctx.shadowBlur = 2;
+                ctx.fillText(pt.value.toFixed(1), x + 5, y - 3);
+                ctx.shadowBlur = 0;
+            }
+
+            // 可选: 鼠标悬浮tooltip在canvas上无法显示（pointer-events: none），但没必要
+        }
+        
+        // 绘制当前时间线 (一根亮黄色的竖线)
+        if (video && !isNaN(video.currentTime) && duration > 0) {
+            const currentX = mapX(video.currentTime, duration, w, paddingLeft, graphWidth);
+            if (currentX >= paddingLeft && currentX <= w - paddingRight) {
+                ctx.beginPath();
+                ctx.moveTo(currentX, paddingTop - 2);
+                ctx.lineTo(currentX, h - paddingBottom + 6);
+                ctx.strokeStyle = '#ffd966cc';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 6]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                // 三角形标记
+                ctx.fillStyle = '#ffce70';
+                ctx.beginPath();
+                ctx.moveTo(currentX - 5, paddingTop - 2);
+                ctx.lineTo(currentX, paddingTop - 8);
+                ctx.lineTo(currentX + 5, paddingTop - 2);
+                ctx.fill();
+            }
+        }
+        
+        // 标题文字小彩蛋
+        ctx.font = 'italic 11px "Segoe UI"';
+        ctx.fillStyle = '#ffdbafa0';
+        ctx.textAlign = 'right';
+        ctx.fillText('⚡逆反膨胀曲线⚡', w - 15, paddingTop + 12);
+    }
+    
+    // 映射时间到X坐标
+    function mapX(time, duration, canvasW, paddingLeft, graphWidth) {
+        if (duration <= 0) return paddingLeft;
+        const ratio = time / duration;
+        return paddingLeft + ratio * graphWidth;
+    }
+    // 映射情绪值(-5~5)到Y坐标 (Y轴向上为正)
+    function mapY(value, canvasH, paddingTop, paddingBottom) {
+        const graphH = canvasH - paddingTop - paddingBottom;
+        const minVal = -5, maxVal = 5;
+        const norm = (value - minVal) / (maxVal - minVal); // 0~1, 0对应底部(-5) 1对应顶部(5)
+        return canvasH - paddingBottom - norm * graphH;
+    }
+    
+    function formatTime(seconds) {
+        if (isNaN(seconds)) return "0:00";
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+    }
+    
+    // 添加情绪点
+    function addEmotionPoint() {
+        if (!video || !video.duration || isNaN(video.duration) || video.duration === Infinity) {
+            alert("请先加载一个有效的视频～");
+            return;
+        }
+        const currentTime = video.currentTime;
+        const emotionVal = parseFloat(emotionSlider.value);
+        let note = emotionNote.value.trim();
+        if (note === "") note = "💭 此刻的感觉";
+        // 防止重复时间戳？允许多个不同情绪在同一时间，但最好允许，能记录细腻变化
+        emotionPoints.push({
+            time: currentTime,
+            value: emotionVal,
+            note: note
+        });
+        // 按时间排序
+        emotionPoints.sort((a,b) => a.time - b.time);
+        updatePointsListUI();
+        drawCanvas();
+        // 清空输入框备注保留，但保留更友好，不清空，让灵感延续
+        emotionNote.value = "";
+        emotionSlider.value = "0";
+        updateSliderDisplay();
+        // 自动保存到本地（按当前项目名）
+        autoSaveToLocal();
+    }
+    
+    // 删除某个点
+    function deletePoint(index) {
+        if (index >= 0 && index < emotionPoints.length) {
+            emotionPoints.splice(index, 1);
+            updatePointsListUI();
+            drawCanvas();
+            autoSaveToLocal();
+        }
+    }
+    
+    // 刷新右侧列表
+    function updatePointsListUI() {
+        if (!pointsContainer) return;
+        if (emotionPoints.length === 0) {
+            pointsContainer.innerHTML = `<div style="color: #af9f82; text-align: center; padding: 15px;">✨ 点击「记录此刻情绪」开始绘制你的专属情感图谱 ✨</div>`;
+            return;
+        }
+        const sorted = [...emotionPoints].sort((a,b) => a.time - b.time);
+        let html = '';
+        sorted.forEach((pt, idx) => {
+            const originalIdx = emotionPoints.findIndex(p => p.time === pt.time && p.value === pt.value && p.note === pt.note);
+            html += `
+                <div class="point-item">
+                    <div class="point-info">
+                        <span class="point-time">⏱️ ${formatTime(pt.time)}</span>
+                        <span class="point-value">🎭 ${pt.value.toFixed(1)}</span>
+                        <span class="point-note">📝 ${escapeHtml(pt.note)}</span>
+                    </div>
+                    <button class="delete-point" data-index="${originalIdx}">✖️</button>
+                </div>
+            `;
+        });
+        pointsContainer.innerHTML = html;
+        // 绑定删除事件
+        document.querySelectorAll('.delete-point').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const idx = parseInt(btn.getAttribute('data-index'));
+                if (!isNaN(idx)) deletePoint(idx);
+            });
+        });
+    }
+    
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+    
+    // 存储到localStorage (基于项目名)
+    function getStorageKey() {
+        let proj = projectNameInput.value.trim();
+        if (proj === "") proj = "default_infp_project";
+        return "EmoGraph_" + proj;
+    }
+    
+    function autoSaveToLocal() {
+        const key = getStorageKey();
+        const dataToSave = {
+            points: emotionPoints,
+            videoNameHint: video.src ? (video.src.substring(0, 100)) : "",
+            lastUpdated: Date.now()
+        };
+        localStorage.setItem(key, JSON.stringify(dataToSave));
+    }
+    
+    function saveCurrentProject() {
+        autoSaveToLocal();
+        alert(`✅ 项目「${projectNameInput.value}」的情感数据已保存至浏览器`);
+    }
+    
+    function loadProjectData() {
+        const key = getStorageKey();
+        const raw = localStorage.getItem(key);
+        if (!raw) {
+            alert(`📭 未找到项目「${projectNameInput.value}」的数据，先记录一些情绪点吧~`);
+            return;
+        }
+        try {
+            const data = JSON.parse(raw);
+            if (data.points && Array.isArray(data.points)) {
+                emotionPoints = data.points;
+                updatePointsListUI();
+                drawCanvas();
+                alert(`✨ 已加载「${projectNameInput.value}」的 ${emotionPoints.length} 个情感瞬间`);
+            } else {
+                alert("数据格式异常");
+            }
+        } catch(e) { alert("读取失败"); }
+    }
+    
+    function exportToJSON() {
+        const exportObj = {
+            projectName: projectNameInput.value,
+            exportDate: new Date().toISOString(),
+            points: emotionPoints,
+            videoInfo: video.src || "未加载视频"
+        };
+        const dataStr = JSON.stringify(exportObj, null, 2);
+        const blob = new Blob([dataStr], {type: "application/json"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `emotion_${projectNameInput.value.replace(/[^a-z0-9]/gi, '_')}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+    
+    function importFromJSON(file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const imported = JSON.parse(e.target.result);
+                if (imported.points && Array.isArray(imported.points)) {
+                    emotionPoints = imported.points;
+                    updatePointsListUI();
+                    drawCanvas();
+                    alert(`📥 导入成功！共 ${emotionPoints.length} 个情绪点`);
+                    autoSaveToLocal();
+                } else {
+                    alert("无效的JSON文件，缺少points字段");
+                }
+            } catch(err) {
+                alert("解析失败");
+            }
+        };
+        reader.readAsText(file);
+    }
+    
+    function clearAllPoints() {
+        if (confirm("⚠️ 清空所有情绪点？数据不可恢复，但可重新记录。")) {
+            emotionPoints = [];
+            updatePointsListUI();
+            drawCanvas();
+            autoSaveToLocal();
+        }
+    }
+    
+    // 上传视频
+    uploadInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file && file.type.startsWith('video/')) {
+            const url = URL.createObjectURL(file);
+            video.src = url;
+            video.load();
+            // 重置情绪点 (新视频新旅程)
+            if (confirm("上传新视频，是否重置当前情绪点？(若不想丢失可先导出)")) {
+                emotionPoints = [];
+                updatePointsListUI();
+                drawCanvas();
+            } else {
+                // 保留原有点，但注意时间轴可能不匹配，最好重置，但根据用户选择
+                drawCanvas();
+            }
+            video.onloadedmetadata = () => {
+                resizeCanvas();
+                drawCanvas();
+            };
+        } else {
+            alert("请选择视频文件 (mp4/webm等)");
+        }
+    });
+    
+    // 按钮绑定
+    addBtn.addEventListener('click', addEmotionPoint);
+    saveBtn.addEventListener('click', saveCurrentProject);
+    loadBtn.addEventListener('click', loadProjectData);
+    exportBtn.addEventListener('click', exportToJSON);
+    clearAllBtn.addEventListener('click', clearAllPoints);
+    importBtn.addEventListener('click', () => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'application/json';
+        input.onchange = (e) => {
+            if (e.target.files[0]) importFromJSON(e.target.files[0]);
+        };
+        input.click();
+    });
+    
+    // 监听视频时间更新重绘
+    video.addEventListener('seeked', () => drawCanvas());
+    video.addEventListener('play', () => drawCanvas());
+    // 初始化UI
+    updatePointsListUI();
+    // 试试加载一段默认提示视频 (可选 - 为了避免白板，不做强制)
+    // 给出友好占位
+    video.poster = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200'%3E%3Crect width='400' height='200' fill='%23202030'/%3E%3Ctext x='50%25' y='50%25' fill='%23bc9a6f' text-anchor='middle' dy='.3em' font-size='14'%3E🎬 上传你的动漫/视频，开始情绪折线图%3C/text%3E%3C/svg%3E";
+    resizeCanvas();
+</script>
+</body>
+</html>
