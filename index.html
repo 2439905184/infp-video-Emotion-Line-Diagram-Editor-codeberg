@@ -3,14 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>INFP · 强力情绪可视化 | 光晕粒子 + 情感折线图</title>
+    <title>INFP · 情绪光晕粒子 (流畅优化版)</title>
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
         }
-
         body {
             background: linear-gradient(145deg, #0b0e16 0%, #151b28 100%);
             min-height: 100vh;
@@ -20,7 +19,6 @@
             font-family: 'Segoe UI', 'Quicksand', system-ui, 'Inter', sans-serif;
             padding: 24px;
         }
-
         .emotion-studio {
             max-width: 1400px;
             width: 100%;
@@ -30,7 +28,6 @@
             box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05);
             padding: 1.5rem;
         }
-
         .video-stage {
             position: relative;
             border-radius: 1.8rem;
@@ -40,14 +37,7 @@
             margin-bottom: 1.5rem;
             border: 1px solid rgba(255, 225, 180, 0.2);
         }
-
-        video {
-            width: 100%;
-            display: block;
-            background: #000;
-            cursor: pointer;
-        }
-
+        video { width: 100%; display: block; background: #000; cursor: pointer; }
         canvas {
             position: absolute;
             top: 0;
@@ -58,7 +48,6 @@
             pointer-events: none;
             border-radius: inherit;
         }
-
         .control-panel {
             background: rgba(28, 32, 46, 0.85);
             backdrop-filter: blur(12px);
@@ -66,7 +55,6 @@
             padding: 1.2rem 1.6rem;
             border: 1px solid rgba(255, 210, 160, 0.2);
         }
-
         .toolbar {
             display: flex;
             flex-wrap: wrap;
@@ -76,40 +64,29 @@
             padding-bottom: 0.8rem;
             border-bottom: 1px solid rgba(255, 190, 110, 0.2);
         }
-
-        .file-area {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-
+        .file-area { display: flex; gap: 12px; flex-wrap: wrap; }
         .custom-file {
             background: #2a2f3f;
             padding: 8px 18px;
             border-radius: 60px;
             color: #ffdfb8;
             font-size: 0.85rem;
-            font-weight: 500;
             cursor: pointer;
             border: 1px solid #ffcfa770;
             display: inline-flex;
             align-items: center;
             gap: 8px;
         }
-
-        .custom-file:hover { background: #3e445a; border-color: #ffbc7a; }
+        .custom-file:hover { background: #3e445a; }
         input[type="file"] { display: none; }
-
         .project-name {
             background: #1e2230;
             border: 1px solid #4a3f2e;
             border-radius: 60px;
             padding: 6px 16px;
             color: #fadfbd;
-            font-size: 0.85rem;
             width: 180px;
         }
-
         button {
             background: #323a4e;
             border: none;
@@ -126,8 +103,7 @@
             border: 1px solid rgba(255, 210, 150, 0.3);
             transition: 0.2s;
         }
-        button:hover { background: #4e5773; transform: scale(0.97); border-color: #ffbc7a; }
-
+        button:hover { background: #4e5773; transform: scale(0.97); }
         .record-section {
             background: rgba(0, 0, 0, 0.35);
             border-radius: 2rem;
@@ -138,7 +114,6 @@
             align-items: flex-end;
             gap: 1rem;
         }
-
         .time-value { background: #00000066; padding: 6px 15px; border-radius: 40px; font-family: monospace; font-size: 1.2rem; color: #ffda99; }
         .slider-group { flex: 2; min-width: 160px; }
         .slider-group label { font-size: 0.7rem; color: #bcaf8f; display: block; }
@@ -147,7 +122,6 @@
         .emotion-value { background: #1f1e2e; padding: 4px 12px; border-radius: 40px; font-size: 1.2rem; color: #ffcf8a; }
         .note-input { background: #1a1e2c; border: 1px solid #4e3e2c; border-radius: 60px; padding: 8px 15px; color: #ffe1b3; flex: 1; }
         .add-btn { background: #6b4e3a; padding: 8px 22px; font-weight: bold; }
-
         .layer-control {
             background: rgba(0, 0, 0, 0.3);
             border-radius: 1.5rem;
@@ -161,8 +135,6 @@
         .control-group { display: flex; align-items: center; gap: 12px; background: rgba(20,22,35,0.6); padding: 4px 15px; border-radius: 48px; }
         .control-group label { font-size: 0.75rem; color: #eedbba; cursor: pointer; }
         .layer-slider { width: 140px; }
-        .toggle-btn { background: #3a2e24; padding: 4px 12px; font-size: 0.7rem; }
-
         .points-list {
             background: rgba(0, 0, 0, 0.35);
             border-radius: 1.5rem;
@@ -193,65 +165,40 @@
     </style>
 </head>
 <body>
-
 <div class="emotion-studio">
     <div class="video-stage" id="videoStage">
         <video id="mainVideo" controls playsinline></video>
         <canvas id="emotionCanvas"></canvas>
     </div>
-
     <div class="control-panel">
         <div class="toolbar">
             <div class="file-area">
                 <label class="custom-file">📁 上传视频<input type="file" id="uploadVideo" accept="video/mp4, video/webm, video/ogg"></label>
                 <input type="text" id="projectNameInput" class="project-name" placeholder="项目名称" value="✨ 逆反膨胀小人 ✨">
-                <button id="saveToStorageBtn">💾 保存</button>
-                <button id="loadStorageBtn">📀 读取</button>
+                <button id="saveToStorageBtn">💾 保存</button><button id="loadStorageBtn">📀 读取</button>
             </div>
             <div class="footer-buttons" style="margin-top:0;">
-                <button id="exportDataBtn">📎 导出JSON</button>
-                <button id="importDataBtn">📂 导入JSON</button>
+                <button id="exportDataBtn">📎 导出JSON</button><button id="importDataBtn">📂 导入JSON</button>
                 <button id="clearAllPointsBtn" class="danger-btn">🧹 清空</button>
             </div>
         </div>
-
-        <!-- 图层控制 + 强力情绪特效开关 -->
         <div class="layer-control">
-            <div class="control-group">
-                <span>📈 折线图层</span>
-                <label><input type="checkbox" id="toggleCanvasCheckbox" checked> 显示折线</label>
-            </div>
-            <div class="control-group">
-                <span>🎨 折线透明度</span>
-                <input type="range" id="canvasOpacitySlider" class="layer-slider" min="0" max="1" step="0.02" value="1">
-                <span id="opacityValueLabel">100%</span>
-            </div>
-            <div class="control-group">
-                <span>⚡ 强力情绪特效</span>
-                <label><input type="checkbox" id="togglePowerEffect" checked> 光晕·粒子爆裂</label>
-            </div>
+            <div class="control-group"><span>📈 折线图层</span><label><input type="checkbox" id="toggleCanvasCheckbox" checked> 显示折线</label></div>
+            <div class="control-group"><span>🎨 折线透明度</span><input type="range" id="canvasOpacitySlider" class="layer-slider" min="0" max="1" step="0.02" value="1"><span id="opacityValueLabel">100%</span></div>
+            <div class="control-group"><span>⚡ 情绪光晕粒子</span><label><input type="checkbox" id="togglePowerEffect" checked> 开启特效</label></div>
         </div>
-
         <div class="record-section">
             <div class="time-value">🎞️ 当前时间: <span id="currentVideoTime">0.00</span> s</div>
-            <div class="slider-group">
-                <label>🎭 情绪值 (-5叛逆 → +5膨胀快乐)</label>
-                <input type="range" id="emotionSlider" min="-5" max="5" step="0.5" value="0">
-            </div>
+            <div class="slider-group"><label>🎭 情绪值 (-5叛逆 → +5膨胀)</label><input type="range" id="emotionSlider" min="-5" max="5" step="0.5" value="0"></div>
             <div class="emotion-value" id="emotionValueDisplay">0.0</div>
-            <input type="text" id="emotionNote" class="note-input" placeholder="写下感觉... (变大音效好爽)">
+            <input type="text" id="emotionNote" class="note-input" placeholder="写下感觉...">
             <button id="addEmotionBtn" class="add-btn">✨ 记录情绪 ✨</button>
         </div>
-
-        <div class="points-list">
-            <div class="points-title"><span>📈 情绪折线点 (可编辑/删除)</span><span>❤️ 强力情绪回响</span></div>
-            <div id="pointsContainer"><div style="color:#af9f82;text-align:center;padding:15px;">✨ 记录点，播放视频感受强力情绪视觉✨</div></div>
-        </div>
+        <div class="points-list"><div class="points-title"><span>📈 情绪折线点 (可编辑)</span><span>❤️ 光晕随情绪脉动</span></div><div id="pointsContainer"><div style="color:#af9f82;text-align:center;padding:15px;">✨ 记录点，播放视频体验流畅情绪特效 ✨</div></div></div>
     </div>
 </div>
-
 <script>
-    // ======================= 获取元素 =======================
+    // DOM 元素
     const video = document.getElementById('mainVideo');
     const canvas = document.getElementById('emotionCanvas');
     const ctx = canvas.getContext('2d');
@@ -273,52 +220,43 @@
     const opacityValueLabel = document.getElementById('opacityValueLabel');
     const togglePowerEffect = document.getElementById('togglePowerEffect');
 
-    // ---------- 全局数据 ----------
-    let emotionPoints = [];        // { time, value, note }
-    let animationFrameId = null;
-    let lastDrawTime = 0;
-    let currentRealTimeEmotion = 0;   // 实时插值情绪值
+    let emotionPoints = [];        // 情绪点数据
+    let animationId = null;
+    let currentRealTimeEmotion = 0;   // 实时情绪插值
+    let needRedraw = true;             // 是否需要重绘标记
 
-    // ---------- 辅助函数 ----------
-    function updateSliderDisplay() {
-        let val = parseFloat(emotionSlider.value);
-        emotionValueDisplay.innerText = val.toFixed(1);
-    }
+    // 辅助函数
+    function updateSliderDisplay() { emotionValueDisplay.innerText = parseFloat(emotionSlider.value).toFixed(1); }
     emotionSlider.addEventListener('input', updateSliderDisplay);
     updateSliderDisplay();
 
     function updateTimeDisplay() {
         if(video && !isNaN(video.currentTime)) currentTimeSpan.innerText = video.currentTime.toFixed(2);
-        else currentTimeSpan.innerText = '0.00';
     }
     video.addEventListener('timeupdate', () => {
         updateTimeDisplay();
-        // 实时计算当前情绪值（用于强力特效）
-        if(video.duration && emotionPoints.length > 0) {
-            currentRealTimeEmotion = getEmotionInterpolated(video.currentTime);
-        } else {
-            currentRealTimeEmotion = 0;
-        }
-        drawCanvas();   // 每一帧都刷新canvas（包含折线+强力特效）
+        if(video.duration && emotionPoints.length) currentRealTimeEmotion = getEmotionInterpolated(video.currentTime);
+        else currentRealTimeEmotion = 0;
+        needRedraw = true;   // 标记需要重绘，由动画循环处理
     });
 
-    // 获取插值情绪值（线性插值）
+    // 线性插值情绪值
     function getEmotionInterpolated(currentTime) {
         if(!emotionPoints.length) return 0;
         let sorted = [...emotionPoints].sort((a,b)=>a.time-b.time);
         if(currentTime <= sorted[0].time) return sorted[0].value;
         if(currentTime >= sorted[sorted.length-1].time) return sorted[sorted.length-1].value;
         for(let i=0; i<sorted.length-1; i++) {
-            let p1 = sorted[i], p2 = sorted[i+1];
-            if(currentTime >= p1.time && currentTime <= p2.time) {
-                let t = (currentTime - p1.time) / (p2.time - p1.time);
-                return p1.value + (p2.value - p1.value) * t;
+            let p1=sorted[i], p2=sorted[i+1];
+            if(currentTime>=p1.time && currentTime<=p2.time) {
+                let t = (currentTime-p1.time)/(p2.time-p1.time);
+                return p1.value + (p2.value-p1.value)*t;
             }
         }
         return 0;
     }
 
-    // Canvas 尺寸自适应
+    // 尺寸适配
     function resizeCanvas() {
         let rect = video.getBoundingClientRect();
         if(rect.width>0 && rect.height>0) {
@@ -326,44 +264,39 @@
             canvas.height = rect.height;
             canvas.style.width = `${rect.width}px`;
             canvas.style.height = `${rect.height}px`;
-            drawCanvas();
+            needRedraw = true;
         }
     }
-    video.addEventListener('loadedmetadata', () => { resizeCanvas(); drawCanvas(); });
+    video.addEventListener('loadedmetadata', () => { resizeCanvas(); needRedraw=true; });
     window.addEventListener('resize', () => resizeCanvas());
-    const resizeObserver = new ResizeObserver(() => resizeCanvas());
-    resizeObserver.observe(document.getElementById('videoStage'));
+    new ResizeObserver(() => resizeCanvas()).observe(document.getElementById('videoStage'));
 
-    // 绘制核心（折线 + 强力情绪特效）
+    // ----- 核心绘图（优化性能：减少粒子数量，避免随机频繁分配，复用简单数组）-----
+    let particlePhase = 0;
     function drawCanvas() {
         if (!ctx || canvas.width===0 || canvas.height===0) return;
         const duration = video.duration;
         const w = canvas.width, h = canvas.height;
         ctx.clearRect(0, 0, w, h);
-
-        // ---------- 强力情绪特效 (若开启，绘制在背景层上方、折线下方? 实际为了炫酷，绘制在半透明背景之上) ----------
+        // 1. 绘制特效层（光晕+柔和粒子）
         const powerEnabled = togglePowerEffect.checked;
         if(powerEnabled && duration && !isNaN(duration) && duration>0) {
-            // 根据当前实时情绪值绘制光晕和粒子爆裂效果
             let emotionVal = currentRealTimeEmotion;
-            let intensity = Math.abs(emotionVal) / 5;   // 0..1
+            let intensity = Math.min(1, Math.abs(emotionVal) / 5);
             let isPositive = emotionVal >= 0;
-            // 主色调：正情绪橙红/金，负情绪冰蓝/紫
-            let mainColor = isPositive ? `rgba(255, 100, 50, ${0.2 + intensity*0.4})` : `rgba(80, 120, 255, ${0.2 + intensity*0.4})`;
-            let glowColor = isPositive ? `rgba(255, 160, 60, ${0.3+intensity*0.5})` : `rgba(100, 150, 255, ${0.3+intensity*0.5})`;
-            
-            // 1. 全屏径向渐变光晕 (边缘色调)
+            let mainColor = isPositive ? `rgba(255, 100, 50, ${0.15 + intensity*0.3})` : `rgba(80, 120, 255, ${0.15 + intensity*0.3})`;
+            let glowColor = isPositive ? `rgba(255, 140, 60, ${0.2+intensity*0.4})` : `rgba(100, 150, 255, ${0.2+intensity*0.4})`;
             let centerX = w/2, centerY = h/2;
-            let grad = ctx.createRadialGradient(centerX, centerY, h*0.1, centerX, centerY, h*0.7);
+            // 径向光晕
+            let grad = ctx.createRadialGradient(centerX, centerY, h*0.05, centerX, centerY, h*0.7);
             grad.addColorStop(0, glowColor);
-            grad.addColorStop(1, `rgba(0,0,0,0)`);
-            ctx.globalCompositeOperation = 'lighter';
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.globalAlpha = 0.9;
             ctx.fillStyle = grad;
             ctx.fillRect(0, 0, w, h);
-            
-            // 2. 情绪能量球 (大小随强度变化)
-            let ballSize = 40 + intensity * 80;
-            ctx.shadowBlur = 25;
+            // 能量球
+            let ballSize = 30 + intensity * 70;
+            ctx.shadowBlur = 18;
             ctx.shadowColor = mainColor;
             ctx.beginPath();
             ctx.arc(centerX, centerY, ballSize, 0, Math.PI*2);
@@ -371,85 +304,78 @@
             ctx.fill();
             ctx.beginPath();
             ctx.arc(centerX, centerY, ballSize*0.5, 0, Math.PI*2);
-            ctx.fillStyle = isPositive ? `rgba(255,200,100,0.9)` : `rgba(180,210,255,0.9)`;
+            ctx.fillStyle = isPositive ? `rgba(255,200,100,0.85)` : `rgba(180,210,255,0.85)`;
             ctx.fill();
-            
-            // 3. 动态粒子 (跟随情绪值强度，越多粒子越爆发)
-            let particleCount = Math.floor(intensity * 18) + 3;
-            let time = Date.now() / 400;
+            // 粒子系统优化：固定数量15个，围绕中心旋转，情绪越强粒子半径越大
+            let particleCount = 12;
+            let time = Date.now() / 500;
             for(let i=0; i<particleCount; i++) {
-                let angle = (i * 37 + time) % (Math.PI*2);
-                let radius = ballSize + 20 + intensity * 45;
-                let x = centerX + Math.cos(angle + time) * radius * (0.5 + intensity*0.5);
-                let y = centerY + Math.sin(angle*1.3 + time) * radius * (0.6 + intensity*0.4);
-                let size = 3 + intensity * 9;
+                let angle = i * (Math.PI*2/particleCount) + time;
+                let radius = ballSize + 12 + intensity * 38;
+                let x = centerX + Math.cos(angle) * radius;
+                let y = centerY + Math.sin(angle*1.2) * radius * 0.9;
+                let size = 3 + intensity * 8;
                 ctx.beginPath();
                 ctx.arc(x, y, size, 0, Math.PI*2);
-                ctx.fillStyle = isPositive ? `rgba(255, 140, 40, ${0.5+intensity*0.5})` : `rgba(100, 180, 255, ${0.5+intensity*0.5})`;
+                ctx.fillStyle = isPositive ? `rgba(255, 110, 40, ${0.6+intensity*0.3})` : `rgba(100, 170, 255, ${0.6+intensity*0.3})`;
                 ctx.fill();
             }
-            // 额外爆发小颗粒围绕边缘
-            for(let i=0;i<particleCount*2;i++){
-                let rad = Math.random() * Math.PI*2;
-                let r = ballSize + 10 + Math.random()*40*intensity;
-                let x = centerX + Math.cos(rad) * r;
-                let y = centerY + Math.sin(rad) * r;
-                ctx.beginPath();
-                ctx.arc(x, y, 2+Math.random()*5, 0, Math.PI*2);
-                ctx.fillStyle = isPositive ? `#ffa559` : `#7bb3ff`;
-                ctx.fill();
+            // 小爆裂点（强度高的时候加一圈随机光点，但数量很少）
+            if(intensity > 0.3) {
+                let extraCount = Math.floor(intensity * 6);
+                for(let i=0;i<extraCount;i++) {
+                    let rad = (i*73 + time*2) % (Math.PI*2);
+                    let r = ballSize + 15 + intensity*30;
+                    let x = centerX + Math.cos(rad) * r;
+                    let y = centerY + Math.sin(rad) * r;
+                    ctx.beginPath();
+                    ctx.arc(x, y, 2+intensity*4, 0, Math.PI*2);
+                    ctx.fillStyle = isPositive ? `#ffaa66` : `#8bb9ff`;
+                    ctx.fill();
+                }
             }
-            // 显示实时情绪数字 (强力大号)
-            ctx.font = `bold ${Math.floor(28 + intensity*24)}px "Segoe UI"`;
-            ctx.fillStyle = isPositive ? `#fff0c0` : `#d0e0ff`;
-            ctx.shadowBlur = 12;
-            ctx.shadowColor = isPositive ? '#ff7700' : '#2a6eff';
+            // 显示大号情绪数字
+            ctx.font = `bold ${Math.floor(24 + intensity*22)}px "Segoe UI"`;
+            ctx.fillStyle = isPositive ? `#fff5e0` : `#e0f0ff`;
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = isPositive ? '#ff8c42' : '#4a8eff';
             ctx.fillText(`${emotionVal>0?'+':''}${emotionVal.toFixed(1)}`, centerX-35, centerY-50);
             ctx.shadowBlur = 0;
-            ctx.globalCompositeOperation = 'source-over';
+            ctx.globalAlpha = 1;
         } else {
-            // 如果强力特效关闭，只绘制半透明背景
+            // 无特效时绘制半透明底色，折线可见
             ctx.fillStyle = 'rgba(12, 14, 22, 0.55)';
             ctx.fillRect(0, 0, w, h);
         }
-        
-        // 折线图绘制部分 (根据显示开关和透明度)
+        // 2. 绘制折线图（仅在需要时，且根据开关+透明度）
         const showLine = toggleCanvasCheckbox.checked;
-        const lineOpacity = parseFloat(canvasOpacitySlider.value);
+        const lineAlpha = parseFloat(canvasOpacitySlider.value);
         if(showLine && duration && !isNaN(duration) && duration>0) {
             ctx.save();
-            ctx.globalAlpha = lineOpacity;
+            ctx.globalAlpha = lineAlpha;
             drawLineChart(ctx, w, h, duration);
             ctx.restore();
         }
-        
-        // 不管折线是否显示，都绘制一条当前时间指示细线 (加强联动感)
+        // 3. 当前时间指示线（轻量）
         if(duration && !isNaN(duration) && duration>0 && video.currentTime) {
-            ctx.save();
-            ctx.globalAlpha = 0.85;
             drawTimeline(ctx, w, h, duration, video.currentTime);
-            ctx.restore();
         }
     }
-    
-    // 绘制专业折线图 (坐标轴、网格、点、折线)
+
     function drawLineChart(ctx, w, h, duration) {
         const paddingLeft = 38, paddingRight = 20, paddingTop = 20, paddingBottom = 28;
         const graphWidth = w - paddingLeft - paddingRight;
         const graphHeight = h - paddingTop - paddingBottom;
         if(graphWidth<=0 || graphHeight<=0) return;
-        
         // 坐标轴
         ctx.beginPath();
         ctx.strokeStyle = '#ffd6a870';
-        ctx.lineWidth = 1;
         ctx.moveTo(paddingLeft, h-paddingBottom);
         ctx.lineTo(w-paddingRight, h-paddingBottom);
         ctx.moveTo(paddingLeft, paddingTop);
         ctx.lineTo(paddingLeft, h-paddingBottom);
         ctx.stroke();
-        
-        // Y轴网格与数值
+        // Y轴网格
         const yLevels = [-5, -2.5, 0, 2.5, 5];
         ctx.font = '10px "Segoe UI"';
         ctx.fillStyle = '#e5cca6';
@@ -481,7 +407,6 @@
                 ctx.fillText(formatTime(t), x, h-paddingBottom+14);
             }
         }
-        
         if(emotionPoints.length === 0) return;
         let sorted = [...emotionPoints].sort((a,b)=>a.time-b.time);
         // 折线
@@ -493,33 +418,30 @@
             let x = mapX(pt.time, duration, w, paddingLeft, graphWidth);
             let y = mapY(pt.value, h, paddingTop, paddingBottom);
             if(x<paddingLeft || x>w-paddingRight) continue;
-            if(first) { ctx.moveTo(x, y); first=false; }
-            else ctx.lineTo(x, y);
+            if(first) { ctx.moveTo(x,y); first=false; }
+            else ctx.lineTo(x,y);
         }
         ctx.stroke();
-        // 绘制点
+        // 数据点
         for(let pt of sorted) {
             let x = mapX(pt.time, duration, w, paddingLeft, graphWidth);
             let y = mapY(pt.value, h, paddingTop, paddingBottom);
             if(x<paddingLeft || x>w-paddingRight) continue;
             ctx.beginPath();
-            ctx.arc(x, y, 6, 0, Math.PI*2);
+            ctx.arc(x, y, 5, 0, Math.PI*2);
             ctx.fillStyle = '#ffc285b3';
             ctx.fill();
             ctx.beginPath();
-            ctx.arc(x, y, 3.5, 0, Math.PI*2);
+            ctx.arc(x, y, 3, 0, Math.PI*2);
             ctx.fillStyle = pt.value>=0 ? '#ffa54d' : '#ff7b6e';
             ctx.fill();
             ctx.fillStyle = '#fff';
             ctx.beginPath();
             ctx.arc(x, y, 1.5, 0, Math.PI*2);
             ctx.fill();
-            ctx.font = 'bold 9px monospace';
-            ctx.fillStyle = '#fff5e6';
-            ctx.fillText(pt.value.toFixed(1), x+6, y-4);
         }
     }
-    
+
     function drawTimeline(ctx, w, h, duration, currentTime) {
         const paddingLeft = 38, paddingRight = 20, paddingTop = 20, paddingBottom = 28;
         const graphWidth = w - paddingLeft - paddingRight;
@@ -531,7 +453,7 @@
             ctx.lineTo(x, h-paddingBottom+6);
             ctx.strokeStyle = '#ffec80cc';
             ctx.lineWidth = 2;
-            ctx.setLineDash([6, 6]);
+            ctx.setLineDash([6,6]);
             ctx.stroke();
             ctx.setLineDash([]);
             ctx.fillStyle = '#ffce70';
@@ -542,21 +464,21 @@
             ctx.fill();
         }
     }
-    
+
     function mapX(time, duration, w, left, gW) { return left + (time/duration)*gW; }
     function mapY(val, h, top, bottom) { let graphH = h-top-bottom; let norm = (val+5)/10; return h-bottom - norm*graphH; }
     function formatTime(sec) { let m=Math.floor(sec/60), s=Math.floor(sec%60); return `${m}:${s<10?'0':''}${s}`; }
-    
-    // 情绪点增删改
+
+    // 情绪点管理
     function addEmotionPoint() {
         if(!video.duration || isNaN(video.duration)) { alert("请先加载视频"); return; }
         let t = video.currentTime;
         let val = parseFloat(emotionSlider.value);
-        let note = emotionNote.value.trim() || "💭 情绪瞬间";
+        let note = emotionNote.value.trim() || "💭";
         emotionPoints.push({time:t, value:val, note});
         emotionPoints.sort((a,b)=>a.time-b.time);
         updatePointsUI();
-        drawCanvas();
+        needRedraw = true;
         emotionNote.value = "";
         emotionSlider.value = "0";
         updateSliderDisplay();
@@ -574,63 +496,64 @@
         p.note = newNote || "💭";
         emotionPoints.sort((a,b)=>a.time-b.time);
         updatePointsUI();
-        drawCanvas();
+        needRedraw = true;
         autoSave();
     }
-    function deletePoint(idx) { emotionPoints.splice(idx,1); updatePointsUI(); drawCanvas(); autoSave(); }
+    function deletePoint(idx) { emotionPoints.splice(idx,1); updatePointsUI(); needRedraw=true; autoSave(); }
     function updatePointsUI() {
-        if(!emotionPoints.length) { pointsContainer.innerHTML = `<div style="color:#af9f82;text-align:center;padding:15px;">✨ 点击「记录情绪」开始 ✨</div>`; return; }
+        if(!emotionPoints.length) { pointsContainer.innerHTML = `<div style="color:#af9f82;text-align:center;padding:15px;">✨ 记录情绪点，播放即可看到强力情绪特效 ✨</div>`; return; }
         let sorted = [...emotionPoints].sort((a,b)=>a.time-b.time);
         let html = '';
         sorted.forEach((pt, idx)=>{
             let origIdx = emotionPoints.findIndex(p=>p.time===pt.time && p.value===pt.value && p.note===pt.note);
-            html += `<div class="point-item">
-                        <div class="point-info"><span class="point-time">⏱️ ${formatTime(pt.time)}</span><span class="point-value">🎭 ${pt.value.toFixed(1)}</span><span class="point-note">📝 ${escapeHtml(pt.note)}</span></div>
-                        <div class="point-actions"><button class="edit-point" data-idx="${origIdx}">✏️</button><button class="delete-point" data-idx="${origIdx}">✖️</button></div>
-                     </div>`;
+            html += `<div class="point-item"><div class="point-info"><span class="point-time">⏱️ ${formatTime(pt.time)}</span><span class="point-value">🎭 ${pt.value.toFixed(1)}</span><span class="point-note">📝 ${escapeHtml(pt.note)}</span></div><div class="point-actions"><button class="edit-point" data-idx="${origIdx}">✏️</button><button class="delete-point" data-idx="${origIdx}">✖️</button></div></div>`;
         });
         pointsContainer.innerHTML = html;
-        document.querySelectorAll('.edit-point').forEach(btn=>btn.addEventListener('click',(e)=>{let idx=parseInt(btn.dataset.idx); if(!isNaN(idx)) editPoint(idx);}));
-        document.querySelectorAll('.delete-point').forEach(btn=>btn.addEventListener('click',(e)=>{let idx=parseInt(btn.dataset.idx); if(!isNaN(idx)) deletePoint(idx);}));
+        document.querySelectorAll('.edit-point').forEach(btn=>btn.addEventListener('click',()=>editPoint(parseInt(btn.dataset.idx))));
+        document.querySelectorAll('.delete-point').forEach(btn=>btn.addEventListener('click',()=>deletePoint(parseInt(btn.dataset.idx))));
     }
-    function escapeHtml(str) { return str.replace(/[&<>]/g, function(m){if(m==='&')return '&amp;';if(m==='<')return '&lt;';if(m==='>')return '&gt;';return m;}); }
-    
-    // 存储与项目
+    function escapeHtml(str) { return str.replace(/[&<>]/g, m=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[m])); }
+
+    // 存储
     function getKey() { let proj=projectNameInput.value.trim()||"default_infp"; return "EmoGraph_"+proj; }
-    function autoSave() { localStorage.setItem(getKey(), JSON.stringify({points:emotionPoints, lastUpdated:Date.now()})); }
-    function saveCurrent() { autoSave(); alert(`已保存项目「${projectNameInput.value}」`); }
-    function loadProject() { let raw = localStorage.getItem(getKey()); if(raw) { let data=JSON.parse(raw); if(data.points) {emotionPoints=data.points; updatePointsUI(); drawCanvas(); alert(`载入${emotionPoints.length}个情绪点`);} } else alert("无保存数据"); }
-    function exportJSON() { let a=document.createElement('a'); let blob=new Blob([JSON.stringify({project:projectNameInput.value, points:emotionPoints, exportDate:new Date()},null,2)], {type:'application/json'}); a.href=URL.createObjectURL(blob); a.download=`emotion_${projectNameInput.value.replace(/[^a-z0-9]/gi,'_')}.json`; a.click(); }
-    function importJSON(file) { let reader=new FileReader(); reader.onload=e=>{ let data=JSON.parse(e.target.result); if(data.points) {emotionPoints=data.points; updatePointsUI(); drawCanvas(); autoSave(); alert("导入成功");} }; reader.readAsText(file); }
-    function clearAll() { if(confirm("清空全部情绪点？")){emotionPoints=[]; updatePointsUI(); drawCanvas(); autoSave();} }
-    
-    // 视频上传
+    function autoSave() { localStorage.setItem(getKey(), JSON.stringify({points:emotionPoints})); }
+    function saveCurrent() { autoSave(); alert(`保存项目「${projectNameInput.value}」`); }
+    function loadProject() { let raw=localStorage.getItem(getKey()); if(raw){let data=JSON.parse(raw); if(data.points){emotionPoints=data.points; updatePointsUI(); needRedraw=true; alert(`载入${emotionPoints.length}个点`);}} else alert("无数据"); }
+    function exportJSON() { let a=document.createElement('a'); let blob=new Blob([JSON.stringify({project:projectNameInput.value, points:emotionPoints})], {type:'application/json'}); a.href=URL.createObjectURL(blob); a.download=`emotion_${projectNameInput.value.replace(/[^a-z0-9]/gi,'_')}.json`; a.click(); }
+    function importJSON(file) { let reader=new FileReader(); reader.onload=e=>{ let data=JSON.parse(e.target.result); if(data.points){emotionPoints=data.points; updatePointsUI(); needRedraw=true; autoSave(); alert("导入成功");} }; reader.readAsText(file); }
+    function clearAll() { if(confirm("清空全部？")){emotionPoints=[]; updatePointsUI(); needRedraw=true; autoSave();} }
+
+    // 动画循环：使用 requestAnimationFrame 与视频同步
+    function animate() {
+        if(video.paused === false || needRedraw === true || video.seeking === true) {
+            drawCanvas();
+            needRedraw = false;
+        }
+        animationId = requestAnimationFrame(animate);
+    }
+    animate();
+
+    // 事件绑定
     uploadInput.addEventListener('change', e=>{
         let file=e.target.files[0];
         if(file && file.type.startsWith('video/')){
             let url=URL.createObjectURL(file);
             video.src=url;
             video.load();
-            if(confirm("新视频，是否清空当前情绪点？")){ emotionPoints=[]; updatePointsUI(); drawCanvas(); }
+            if(confirm("新视频，是否清空当前情绪点？")){ emotionPoints=[]; updatePointsUI(); needRedraw=true; }
             video.onloadedmetadata=()=>resizeCanvas();
         }
     });
-    
-    // 图层控制
-    toggleCanvasCheckbox.addEventListener('change', ()=>drawCanvas());
-    canvasOpacitySlider.addEventListener('input', (e)=>{ canvas.style.opacity = e.target.value; opacityValueLabel.innerText=`${Math.round(e.target.value*100)}%`; drawCanvas(); });
-    canvas.style.opacity='1';
-    togglePowerEffect.addEventListener('change', ()=>drawCanvas());
-    
-    // 绑定按钮
     addBtn.addEventListener('click', addEmotionPoint);
     saveBtn.addEventListener('click', saveCurrent);
     loadBtn.addEventListener('click', loadProject);
     exportBtn.addEventListener('click', exportJSON);
     importBtn.addEventListener('click', ()=>{ let inp=document.createElement('input'); inp.type='file'; inp.accept='application/json'; inp.onchange=e=>{if(e.target.files[0]) importJSON(e.target.files[0]);}; inp.click(); });
     clearAllBtn.addEventListener('click', clearAll);
-    
-    video.addEventListener('seeked', ()=>drawCanvas());
+    toggleCanvasCheckbox.addEventListener('change', ()=>needRedraw=true);
+    canvasOpacitySlider.addEventListener('input', (e)=>{ canvas.style.opacity=e.target.value; opacityValueLabel.innerText=`${Math.round(e.target.value*100)}%`; needRedraw=true; });
+    togglePowerEffect.addEventListener('change', ()=>needRedraw=true);
+    canvas.style.opacity='1';
     updatePointsUI();
     resizeCanvas();
 </script>
